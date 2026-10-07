@@ -1,5 +1,9 @@
-# SmartSpent
-# Leon Nguyen
+"""
+SmartSpent
+@author: Leon Nguyen
+@version: 1.0
+Date: 10/06/2026
+"""
 
 import csv
 import os
@@ -77,7 +81,7 @@ def add_expense():
             # Force the format MM/DD/YYYY
             if len(date_input) != 10:
                 raise ValueError #This will push the code to 'except'
-            valid_date = datetime.strptime(date_input, '%m/%d/%Y') #Check if input is a real date
+            datetime.strptime(date_input, '%m/%d/%Y') #Check if input is a real date
             date = date_input
             break
         except ValueError:
@@ -242,7 +246,7 @@ def show_summary():
     """Generates a report showing spending percentage per category for the current month."""
     expenses = load_expenses()
 
-    # Check if there's any expenses added
+    # Check if list is empty
     if len(expenses) == 0:
         print('No expenses found.')
         return
@@ -288,6 +292,27 @@ def show_summary():
     
     print('---------------------')
 
+# ---View All Expense---
+def view_all_expenses():
+    # Load expenses
+    all_expenses = load_expenses()
+
+    # check if list is empty
+    if len(all_expenses) == 0:
+        print('Your expense list is empty.')
+        return
+
+    # display each expense with a number beginning at 1
+    for index, expense in enumerate(all_expenses, start=1):
+        print(f'\nExpense #{index}')
+        print(f"Date: {expense['date']}")
+        print(f"Amount: ${expense['amount']:.2f}")
+        print(f"Category: {expense['category']}")
+        print(f"Description: {expense['description']}")
+        print(f"Recurring: {expense['recurring']}")
+
+    print('---------------------')      
+
 # ---Main Menu---
 
 def main():
@@ -305,14 +330,15 @@ def main():
         print('3. Set Budget')
         print('4. Check Budget')
         print('5. View Recurring Expenses')
-        print('6. Exit')
+        print('6. View All Expenses')
+        print('7. Exit')
         print('=========================')
 
-        menu_choice = input('Please choose an option (1-6): ').replace(' ', '')
+        menu_choice = input('Please choose an option (1-7): ').replace(' ', '')
 
-        while not menu_choice.isdigit() or int(menu_choice) < 1 or int(menu_choice) > 6:
-            print('Invalid option. Please enter a number between 1 and 6.')
-            menu_choice = input('Please choose an option (1-6): ').strip()
+        while not menu_choice.isdigit() or int(menu_choice) < 1 or int(menu_choice) > 7:
+            print('Invalid option. Please enter a number between 1 and 7.')
+            menu_choice = input('Please choose an option (1-7): ').strip()
         
         menu_choice = int(menu_choice)
 
@@ -327,6 +353,8 @@ def main():
         elif menu_choice == 5:
             view_recurring()
         elif menu_choice == 6:
+            view_all_expenses()
+        elif menu_choice == 7:
             print('Thank you for using SmartSpent. Goodbye!')
             break
 
