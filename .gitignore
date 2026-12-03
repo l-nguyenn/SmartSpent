@@ -1,0 +1,17 @@
+# Personal financial data
+expenses.csv
+budget.txt
+
+# Python generated files
+__pycache__/
+*.pyc
+
+# Virtual environment
+.venv/
+venv/
+
+# IDE files
+.idea/
+
+# macOS
+.DS_Store
