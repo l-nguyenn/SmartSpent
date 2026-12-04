@@ -148,6 +148,7 @@ def load_recurring():
                 'recurring': 'yes'
             }
             new_entries.append(new_entry)
+            already_logged.append(new_entry['description'])
             print('Auto-logged recurring expense: ' + expense['description'] + ' $' + str(expense['amount']))
 
     if len(new_entries) > 0:
