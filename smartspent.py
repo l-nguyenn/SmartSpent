@@ -1,32 +1,56 @@
 """
 SmartSpent
 @author: Leon Nguyen
-@version: 1.0
+@version: v1.0.1
 Date: 10/06/2026
 """
 
+# ---Imports---
 import csv
 import os
+import math
 from datetime import datetime
 
+# ---Global constants---
 FILE_NAME = 'expenses.csv'
 FIELDNAMES = ['date', 'amount', 'category', 'description', 'recurring']
 CATEGORIES = ['Food', 'Rent', 'Entertainment', 'Transportation', 'Bills', 'Others']
 
+# ---Custom exception classes---
+class ExpenseDataError(ValueError):
+    """Raised when stored expense data is invalid"""
+    pass
+
+
+# ---Application functions---
 # ---Load Expense---
 
 def load_expenses():
-    """Load expenses from CSV file. Returns a list of expenses dictionaries."""
+    """Load expenses from CSV file. Returns a list of expense dictionaries."""
     if not os.path.exists(FILE_NAME):
         return [] # Return empty list if no file has been created
-    
+
     expenses = []
-    with open(FILE_NAME, 'r', newline = '') as file:
+    with open(FILE_NAME, 'r', newline='') as file:
         reader = csv.DictReader(file) # Read CSV data into dictionaries, using the first row as fieldnames
+
+        if reader.fieldnames is None:
+            raise ExpenseDataError("CSV file is missing column headers.")
+
+        if not set(FIELDNAMES).issubset(reader.fieldnames):
+            raise ExpenseDataError("CSV file is missing required columns.")
+
         for row in reader:
-            if row['amount'] == '': # Skip empty rows
-                continue
-            row['amount'] = float(row['amount']) # Converts amount to a float. CSV stores values as strings
+            try:
+                amount = float(row['amount'])
+            except (ValueError, TypeError):
+                raise ExpenseDataError(f"CSV line {reader.line_num}: Invalid monetary amount.")
+
+            if amount <= 0 or not math.isfinite(amount):
+                raise ExpenseDataError(f"CSV line {reader.line_num}: Expense amount must be a finite, positive number.")
+
+            row['amount'] = amount
+
             expenses.append(row)
     return expenses
 
@@ -54,7 +78,7 @@ def add_expense():
 
     # ---Categories---
     print('\nCategories:')
-    
+
     for i in range(len(CATEGORIES)):
         print(f' {i+1}. {CATEGORIES[i]}')
 
@@ -69,7 +93,7 @@ def add_expense():
     description = input('Enter a description (e.g. Taco Bell): ').strip() # Remove any accidental white space before and after of user's input
     if description == '':
         description = 'No description.'
-    
+
     # ---Date---
     today = datetime.today().strftime('%m/%d/%Y')
     while True:
@@ -86,14 +110,14 @@ def add_expense():
             break
         except ValueError:
             print('Invalid format. Please use MM/DD/YYYY (e.g., 01/01/2026).')
-    
+
     # ---Recurring---
     recurring_input = input('Is this a recurring expense? (yes/no): ').lower().strip() # Remove any accidental white space from user's input
     while recurring_input != 'yes' and recurring_input != 'no':
         print('Please enter yes or no.')
         recurring_input = input('Is this a recurring expense? (yes/no): ').lower().strip()
     recurring = recurring_input
-   
+
     # ---Create and save the recurring expense
     expense = {
         'date': date,
@@ -112,7 +136,7 @@ def add_expense():
         print('This expense will automatically repeat each month.')
 
 def load_recurring():
-    """Finds all recurring expenses and auto-logs them if not already entered this month."""
+    '''Finds all recurring expenses and auto-logs them if not already entered this month.'''
     expenses = load_expenses()
 
     if len(expenses) == 0: # If no expenses, return nothing
@@ -128,7 +152,7 @@ def load_recurring():
 
     if len(recurring_expenses) == 0: # If no recurring expenses, return nothing
         return
-    
+
     # Find recurring expenses already logged this month
     already_logged = []
     for expense in expenses:
@@ -169,7 +193,7 @@ def view_recurring():
             print(' ' + expense['description']  + ' | $' + str(expense['amount']))
             seen.append(expense['description'])
             found_recurring = True
-    
+
     if not found_recurring:
         print('No recurring expenses found.')
 
@@ -199,10 +223,10 @@ def load_budget():
 
     with open(BUDGET_FILE, 'r') as file:
         budget_content = file.read().strip() # Read and remove any whitespace
-    
+
     if budget_content == '': # File exists but is empty
         return None
-    
+
     return float(budget_content)
 
 def check_budget():
@@ -214,7 +238,7 @@ def check_budget():
 
     if budget is None:
         print('No budget set yet. Please use the Set Budget (3) option first.')
-        return       
+        return
 
     # Add up all expenses for the current month
     total_expenses = 0
@@ -251,7 +275,7 @@ def show_summary():
     if len(expenses) == 0:
         print('No expenses found.')
         return
-    
+
     current_month = datetime.today().strftime('%m/%Y')
 
     # Filter expenses for the current month
@@ -290,7 +314,7 @@ def show_summary():
         category_amount = category_totals[category]
         percentage = (category_amount / monthly_totals) * 100
         print(category + ': $' + str(round(category_amount, 2)) +' (' + str(round(percentage, 2)) + '%)')
-    
+
     print('---------------------')
 
 # ---View All Expense---
@@ -312,15 +336,26 @@ def view_all_expenses():
         print(f"Description: {expense['description']}")
         print(f"Recurring: {expense['recurring']}")
 
-    print('---------------------')      
+    print('---------------------')
 
+# ---Main function---
+
+def report_expense_error(error: ExpenseDataError) -> None:
+    """Display an expense data error and correction instructions."""
+    print(
+        f"\nError: {error}\n"
+        "Please correct expenses.csv before restarting SmartSpent."
+    )
 # ---Main Menu---
-
 def main():
     """Main menu loop for the program"""
 
     # Auto-log recurring expenses when program starts
-    load_recurring()
+    try:
+        load_recurring()
+    except ExpenseDataError as error:
+        report_expense_error(error)
+        return
 
     while True:
         print('\n=========================')
@@ -340,24 +375,28 @@ def main():
         while not menu_choice.isdigit() or int(menu_choice) < 1 or int(menu_choice) > 7:
             print('Invalid option. Please enter a number between 1 and 7.')
             menu_choice = input('Please choose an option (1-7): ').strip()
-        
+
         menu_choice = int(menu_choice)
 
-        if menu_choice == 1:
-            add_expense()
-        elif menu_choice == 2:
-            show_summary()
-        elif menu_choice == 3:
-            set_budget()
-        elif menu_choice == 4:
-            check_budget()
-        elif menu_choice == 5:
-            view_recurring()
-        elif menu_choice == 6:
-            view_all_expenses()
-        elif menu_choice == 7:
-            print('Thank you for using SmartSpent. Goodbye!')
-            break
+        try:
+            if menu_choice == 1:
+                add_expense()
+            elif menu_choice == 2:
+                show_summary()
+            elif menu_choice == 3:
+                set_budget()
+            elif menu_choice == 4:
+                check_budget()
+            elif menu_choice == 5:
+                view_recurring()
+            elif menu_choice == 6:
+                view_all_expenses()
+            elif menu_choice == 7:
+                print('Thank you for using SmartSpent. Goodbye!')
+                break
+        except ExpenseDataError as error:
+            report_expense_error(error)
+            return
 
 # ---Test---
 if __name__ == '__main__':
@@ -393,4 +432,4 @@ if __name__ == '__main__':
 #   else:
 #       print('No expense file found. Nothing to clear.')
 # else:
-#   print('Action cancelled. Your data is safe.') 
+#   print('Action cancelled. Your data is safe.')
