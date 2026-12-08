@@ -1,7 +1,7 @@
 """
 SmartSpent
 @author: Leon Nguyen
-@version: v1.0.1
+@version: v1.0.2
 Date: 10/06/2026
 """
 
