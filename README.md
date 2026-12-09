@@ -18,22 +18,40 @@ I continue to develop SmartSpent as a personal project to improve my programming
 - Validate stored expense data.
 - Handle invalid or corrupted expense files without overwriting existing data.
 
+## Application Preview
+
+The following screenshots demonstrate SmartSpent using fictional financial data.
+
+### Main Menu
+
+![Main Menu](docs/images/main-menu.png)
+
+### Monthly Spending Summary
+
+![Monthly Spending Summary](docs/images/spending-summary.png)
+
+### Budget Report
+
+![Budget Report](docs/images/budget-warning.png)
+
 ## Technologies
 
 - Python
 - CSV file storage
 - Python standard library
-- unittest
+- `unittest`
 - Git and GitHub
 
 ## Getting Started
 
 ### Requirements
+
 - Python 3
 - Git (for cloning the repository)
 No third-party Python packages are required.
 
 ### Installation
+
 Clone the repository:
 
 ```bash
@@ -41,7 +59,7 @@ git clone https://github.com/l-nguyenn/SmartSpent.git
 cd SmartSpent
 ```
 
-### Running the Application:
+### Running the Application
 
 ```bash
 python3 smartspent.py
@@ -76,12 +94,12 @@ For previous updates and bug fixes, see the [Releases](https://github.com/l-nguy
 
 ## Future Improvements
 
-- [] Improve recurring expense management.
-- [] Add expense editing and deletion.
-- [] Improve code organization and maintainability.
-- [] Expand automated test coverage.
-- [] Automate testing with GitHub Actions.
-- [] Integrate a relational database.
-- [] Develop a web-based interface.
+- [ ] Improve recurring expense management.
+- [ ] Add expense editing and deletion.
+- [ ] Improve code organization and maintainability.
+- [ ] Expand automated test coverage.
+- [ ] Automate testing with GitHub Actions.
+- [ ] Integrate a relational database.
+- [ ] Develop a web-based interface.
 
 My long-term goal is to evolve SmartSpent into a full-stack personal finance application.
