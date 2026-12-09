@@ -48,6 +48,7 @@ The following screenshots demonstrate SmartSpent using fictional financial data.
 
 - Python 3
 - Git (for cloning the repository)
+
 No third-party Python packages are required.
 
 ### Installation
@@ -79,6 +80,7 @@ SmartSpent stores financial data locally using the following files:
 
 - `expenses.csv` - expense records.
 - `budget.txt` - monthly budget information.
+
 These files are excluded from version control through `.gitignore` to prevent accidental publication of personal financial data.
 
 ## Known Limitations
