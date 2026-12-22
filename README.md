@@ -75,6 +75,22 @@ Run the test suite from the project directory:
 python3 -m unittest discover -s tests -v
 ```
 
+## CSV Date Format
+
+SmartSpent stores expense dates in ISO 8601 format (`YYYY-MM-DD`) while accepting and displaying dates in `MM/DD/YYYY` format.
+
+### Migrating Existing Data
+
+If you are upgrading from an earlier version of SmartSpent:
+
+1. Back up your `expenses.csv` file.
+2. Convert all dates in the `date` column from `MM/DD/YYYY` to `YYYY-MM-DD`.
+3. Save the CSV file and restart SmartSpent.
+
+For example, `12/07/2026` becomes `2026-12-07`.
+
+SmartSpent validates stored dates and rejects invalid or unsupported date formats. Automatic migration is not currently supported.
+
 ## Data Storage
 SmartSpent stores financial data locally using the following files:
 
