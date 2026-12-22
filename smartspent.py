@@ -9,7 +9,7 @@ Date: 10/06/2026
 import csv
 import os
 import math
-from datetime import datetime
+from datetime import datetime, date
 
 # ---Global constants---
 FILE_NAME = 'expenses.csv'
@@ -50,14 +50,20 @@ def load_expenses():
                 raise ExpenseDataError(f"CSV line {reader.line_num}: Expense amount must be a finite, positive number.")
 
             row['amount'] = amount
+            try:
+                parsed_date = date.fromisoformat(row['date'])
+            except (ValueError, TypeError):
+                raise ExpenseDataError(f"CSV line {reader.line_num}: Invalid expense date.")
 
+            if parsed_date.isoformat() != row['date']:
+                raise ExpenseDataError(f"CSV line {reader.line_num}: Date must use YYYY-MM-DD format.")
             expenses.append(row)
     return expenses
 
 # ---Save Expenses---
 
 def save_expenses(expenses):
-    """Save the full list of expenses to the CVS file."""
+    """Save the full list of expenses to the CSV file."""
     with open(FILE_NAME, 'w', newline = '') as file: # Open and close file automatically. newline prevents Python from adding extra lines.
         writer = csv.DictWriter(file, fieldnames = FIELDNAMES) # Write dictionaries to CSV, using the keys as fieldnames
         writer.writeheader() # Write the column names on the first row. Help lines everything up correctly.
@@ -90,29 +96,29 @@ def add_expense():
     category = CATEGORIES[int(category_input)-1]
 
     # ---Description---
-    description = input('Enter a description (e.g. Taco Bell): ').strip() # Remove any accidental white space before and after of user's input
+    description = input('Enter a description (e.g. Taco Bell): ').strip()
     if description == '':
         description = 'No description.'
 
     # ---Date---
-    today = datetime.today().strftime('%m/%d/%Y')
+    today = datetime.today().date()
     while True:
-        date_input = input(f'Enter date (MM/DD/YYYY) or press Enter for today\'s date ({today}): ').strip() # Remove any accidental white space before and after of user's input
+        date_input = input(f"Enter date (MM/DD/YYYY) or press Enter for today\'s date ({today.strftime('%m/%d/%Y')}): ").strip()
         if date_input == '':
-            date = today
+            expense_date = today.isoformat()
             break
         try:
             # Force the format MM/DD/YYYY
             if len(date_input) != 10:
-                raise ValueError #This will push the code to 'except'
-            datetime.strptime(date_input, '%m/%d/%Y') #Check if input is a real date
-            date = date_input
+                raise ValueError
+            parsed_date = datetime.strptime(date_input, '%m/%d/%Y')
+            expense_date = parsed_date.date().isoformat()
             break
         except ValueError:
             print('Invalid format. Please use MM/DD/YYYY (e.g., 01/01/2026).')
 
     # ---Recurring---
-    recurring_input = input('Is this a recurring expense? (yes/no): ').lower().strip() # Remove any accidental white space from user's input
+    recurring_input = input('Is this a recurring expense? (yes/no): ').lower().strip()
     while recurring_input != 'yes' and recurring_input != 'no':
         print('Please enter yes or no.')
         recurring_input = input('Is this a recurring expense? (yes/no): ').lower().strip()
@@ -120,7 +126,7 @@ def add_expense():
 
     # ---Create and save the recurring expense
     expense = {
-        'date': date,
+        'date': expense_date,
         'amount': amount,
         'category': category,
         'description': description,
@@ -131,7 +137,10 @@ def add_expense():
     expenses.append(expense) # Add the new entry to the list
     save_expenses(expenses) # Overwrite the file with the updated list
 
-    print(f'\nExpense added: ${amount:.2f} for {category} on {date}.')
+    parsed_date = date.fromisoformat(expense_date)
+    display_date = parsed_date.strftime('%m/%d/%Y')
+
+    print(f'\nExpense added: ${amount:.2f} for {category} on {display_date}.')
     if recurring == 'yes':
         print('This expense will automatically repeat each month.')
 
@@ -142,7 +151,8 @@ def load_recurring():
     if len(expenses) == 0: # If no expenses, return nothing
         return
 
-    current_month = datetime.today().strftime('%m/%Y')
+    today = datetime.today().date()
+    current_month = today.strftime('%Y-%m')
 
     # Get all recurring entries
     recurring_expenses = []
@@ -156,7 +166,9 @@ def load_recurring():
     # Find recurring expenses already logged this month
     already_logged = []
     for expense in expenses:
-        expense_month = expense['date'][0:2] + '/' + expense['date'][6:10] #Filter by current month
+        parsed_date = date.fromisoformat(expense['date'])
+        expense_month = parsed_date.strftime('%Y-%m') #Filter by current month
+
         if expense_month == current_month:
             already_logged.append(expense['description'])
 
@@ -165,12 +177,13 @@ def load_recurring():
     for expense in recurring_expenses:
         if expense['description'] not in already_logged:
             new_entry = {
-                'date': current_month[0:2] + '/01/' + current_month[3:7], #Log on the 1st of the month
+                'date': today.replace(day=1).isoformat(), #Log on the 1st of the month
                 'amount': expense['amount'],
                 'category': expense['category'],
                 'description': expense['description'],
                 'recurring': 'yes'
             }
+
             new_entries.append(new_entry)
             already_logged.append(new_entry['description'])
             print('Auto-logged recurring expense: ' + expense['description'] + ' $' + str(expense['amount']))
@@ -232,7 +245,8 @@ def load_budget():
 def check_budget():
     """Compared current month spending against the budget limit"""
     expenses = load_expenses()
-    current_month = datetime.today().strftime("%m/%Y")
+    today = datetime.today().date()
+    current_month = today.strftime('%Y-%m')
 
     budget = load_budget()
 
@@ -243,7 +257,9 @@ def check_budget():
     # Add up all expenses for the current month
     total_expenses = 0
     for budget_expense in expenses:
-        expense_month = budget_expense['date'][0:2] + '/' + budget_expense['date'][6:10] #Filter by current month
+        parsed_date = date.fromisoformat(budget_expense['date'])
+        expense_month = parsed_date.strftime('%Y-%m') #Filter by current month
+
         if expense_month == current_month:
             total_expenses = total_expenses + budget_expense['amount']
 
@@ -276,18 +292,22 @@ def show_summary():
         print('No expenses found.')
         return
 
-    current_month = datetime.today().strftime('%m/%Y')
+    today = datetime.today().date()
+    current_month = today.strftime('%Y-%m')
+    display_month = today.strftime('%m/%Y')
 
     # Filter expenses for the current month
     monthly_expenses = []
     for exp in expenses:
-        expense_month = exp['date'][0:2] + '/' + exp['date'][6:10]
+        parsed_date = date.fromisoformat(exp['date'])
+        expense_month = parsed_date.strftime('%Y-%m')
+
         if expense_month == current_month:
             monthly_expenses.append(exp)
 
     # Check if current month has a summary
     if len(monthly_expenses) == 0:
-        print('No expenses found for ' + current_month + '.')
+        print('No expenses found for ' + display_month + '.')
         return
 
     # Add up total spending for the month
@@ -299,12 +319,13 @@ def show_summary():
     category_totals = {}
     for exp in monthly_expenses:
         category = exp['category']
+
         if category not in category_totals:
             category_totals[category] = 0
         category_totals[category] = category_totals[category] + exp['amount']
 
     # Print summary report
-    print('\n--- Spending Summary for ' + current_month + ' ---')
+    print('\n--- Spending Summary for ' + display_month + ' ---')
     print('Total spent: $' +str(round(monthly_totals, 2)))
     print('')
     print('Category Breakdown:')
@@ -330,7 +351,11 @@ def view_all_expenses():
     # display each expense with a number beginning at 1
     for index, expense in enumerate(all_expenses, start=1):
         print(f'\nExpense #{index}')
-        print(f"Date: {expense['date']}")
+
+        parsed_date = date.fromisoformat(expense['date'])
+        display_date = parsed_date.strftime('%m/%d/%Y')
+
+        print(f"Date: {display_date}")
         print(f"Amount: ${expense['amount']:.2f}")
         print(f"Category: {expense['category']}")
         print(f"Description: {expense['description']}")
@@ -401,35 +426,3 @@ def main():
 # ---Test---
 if __name__ == '__main__':
     main()
-
-# --- END OF FINAL PROJECT ---
-
-
-
-
-
-
-
-
-# Ideas for future features:
-# User profiles
-# Options to delete all entries
-# Include incomes/savings
-
-
-# ---Clear Entries---
-# def clear_entries():
-# Delete all expenses from the CSV file after user confirmation.
-# 1. Ask for confirmation
-# confirm = input('\nWARNING: This option will delete ALL expenses. Do you want to continue? (yes/no): ').lower().strip()
-
-# if confirm == 'yes':
-#   if os.path.exists(FILE_NAME):
-#       with open(FILE_NAME, 'w', newline = '') as file: # Clear CSV by open file in 'w' mode and write the header only
-#           writer = csv.DictWriter(file, fieldnames = FIELDNAMES)
-#           writer.writeheader()
-#       print('All expenses have been cleared successfully.')
-#   else:
-#       print('No expense file found. Nothing to clear.')
-# else:
-#   print('Action cancelled. Your data is safe.')
